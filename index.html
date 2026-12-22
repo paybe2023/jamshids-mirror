@@ -372,7 +372,7 @@ function burst(x,y,color,n){if(!G)return;for(let i=0;i<(n||14);i++)G.parts.push(
 
 function startFloor(n){const f=FLOORS[n-1];track('floor_start_'+n);playDialogue(f.pre,f,()=>initFight(f));}
 function initFight(f){
-  const maxHp=170+S.up.hp*16,hard=S.hard;
+  const maxHp=250+S.up.hp*16,hard=S.hard;
   G={floor:f,over:false,paused:false,start:performance.now(),time:0,slowUntil:0,shake:0,flash:0,
     p:{x:220,y:430,hp:maxHp,max:maxHp,energy:50,atkCd:0,swingAt:-9,hitAt:0,hitDone:true,timingUntil:0,timingCdUntil:0,
        iframeUntil:0,hurtUntil:0,dodgeAt:-9,dodgeCd:0,dodgeVel:0,frozenUntil:0,nextMult:1,lunge:0},
