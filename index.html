@@ -426,8 +426,8 @@ function playerTech(){if(!G||G.over||G.paused)return;const now=G.time,p=G.p,e=G.
   if(!techs.includes(S.equip)){floatTxt(p.x,p.y-220,t().none,'#9fc4d8');return;}
   if(p.energy<35){floatTxt(p.x,p.y-220,t().energy,'#9fc4d8');return;}
   p.energy-=35;updateHud();track('tech_'+S.equip);
-  if(S.equip==='echo'){G.projs.push({x:p.x+50,y:p.y-130,vx:620*(e.x>=p.x?1:-1),kind:'echo',from:'p'});}
-  else{for(let i=0;i<3;i++)G.projs.push({x:p.x+50,y:p.y-150+i*26,vx:680*(e.x>=p.x?1:-1),kind:'needle',from:'p',delay:i*0.09});}}
+  if(S.equip==='echo'){G.projs.push({x:p.x+50*(e.x>=p.x?1:-1),y:p.y-130,vx:620*(e.x>=p.x?1:-1),kind:'echo',from:'p'});}
+  else{for(let i=0;i<3;i++)G.projs.push({x:p.x+50*(e.x>=p.x?1:-1),y:p.y-150+i*26,vx:680*(e.x>=p.x?1:-1),kind:'needle',from:'p',delay:i*0.09});}}
 function playerDodge(){if(!G||G.over||G.paused)return;const now=G.time,p=G.p;
   if(now<p.dodgeCd||now<p.frozenUntil)return;
   p.dodgeCd=now+0.55;p.dodgeAt=now;p.iframeUntil=now+0.32;G.perfectUsed=false;
@@ -513,7 +513,7 @@ function update(dt){if(!G||G.paused||G.over)return;const now=G.time+=dt,p=G.p,e=
         e.timer=f.pattern==='voice'?(S.progress>4?1.1:0.8):f.pattern==='guard'?0.55:0.48;}
     }else if(e.state==='windup'){
       if(e.timer<=0){e.state='recover';e.timer=0.75;e.cd=1.5+Math.random()*0.9;e.lunge=1;
-        if(f.pattern==='ranged'){for(let i=0;i<3;i++)G.projs.push({x:e.x-40*dir,y:e.y-150+i*28,vx:-460*dir,kind:'foeNeedle',from:'e',delay:i*0.13});beep(900,.08);}
+        if(f.pattern==='ranged'){for(let i=0;i<3;i++)G.projs.push({x:e.x+40*dir,y:e.y-150+i*28,vx:460*dir,kind:'foeNeedle',from:'e',delay:i*0.13});beep(900,.08);}
         else if(f.pattern==='voice'){G.rings.push({x:e.x,y:e.y-130,r:20,t:0});G.pulseAt=now+0.55;beep(220,.5);}
         else{if(f.pattern==='spear')e.x+=dir*70;
           if(Math.abs(e.x-p.x)<=f.range+70&&Math.abs(e.y-p.y)<90)hitPlayer(f.dmg);beep(240,.12);}
