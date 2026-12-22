@@ -559,7 +559,7 @@ function fitCanvas(){const w=$('stageWrap');if(!w)return;const aw=w.clientWidth,
   const scale=Math.min(aw/960,ah/540);cv.style.width=(960*scale)+'px';cv.style.height=(540*scale)+'px';}
 addEventListener('resize',fitCanvas);
 applyLang();fitCanvas();requestAnimationFrame(loop);
-},startFloor,initFight,FLOORS};
+window.__mirror={get state(){return S;},get game(){return G;},startFloor,initFight,FLOORS};
 </script>
 </body>
 </html>
