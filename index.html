@@ -428,7 +428,7 @@ function playerTech(){if(!G||G.over||G.paused)return;const now=G.time,p=G.p,e=G.
   if(p.energy<35){floatTxt(p.x,p.y-220,t().energy,'#9fc4d8');return;}
   p.energy-=35;updateHud();track('tech_'+S.equip);
   if(S.equip==='echo'){G.projs.push({x:p.x+50*(e.x>=p.x?1:-1),y:p.y-130,vx:620*(e.x>=p.x?1:-1),kind:'echo',from:'p'});}
-  else{for(let i=0;i<3;i++)G.projs.push({x:p.x+50*(e.x>=p.x?1:-1),y:p.y-150+i*26,vx:680*(e.x>=p.x?1:-1),kind:'needle',from:'p',delay:i*0.09});}}
+  else{for(let i=0;i<3;i++)G.projs.push({x:p.x+50*(e.x>=p.x?1:-1),y:p.y-150+i*26,vx:560*(e.x>=p.x?1:-1),vy:-40,kind:'dagger',from:'p',delay:i*0.09});}}
 function playerDodge(){if(!G||G.over||G.paused)return;const now=G.time,p=G.p;
   if(now<p.dodgeCd||now<p.frozenUntil)return;
   p.dodgeCd=now+0.42;p.dodgeAt=now;p.iframeUntil=now+0.60;G.perfectUsed=false;
@@ -514,7 +514,7 @@ function update(dt){if(!G||G.paused||G.over)return;const now=G.time+=dt,p=G.p,e=
         e.timer=f.pattern==='voice'?(S.progress>4?1.25:0.95):f.pattern==='guard'?0.7:0.65;}
     }else if(e.state==='windup'){
       if(e.timer<=0){e.state='recover';e.timer=0.75;e.cd=(e.enraged?1.15:1.95)+Math.random()*0.9;e.lunge=1;
-        if(f.pattern==='ranged'){for(let i=0;i<3;i++)G.projs.push({x:e.x+40*dir,y:e.y-150+i*28,vx:460*dir,kind:'foeNeedle',from:'e',delay:i*0.13});beep(900,.08);}
+        if(f.pattern==='ranged'){for(let i=0;i<3;i++)G.projs.push({x:e.x+40*dir,y:e.y-150+i*28,vx:370*dir,vy:-70,kind:'arrow',from:'e',delay:i*0.13});beep(900,.08);}
         else if(f.pattern==='voice'){G.rings.push({x:e.x,y:e.y-130,r:20,t:0});G.pulseAt=now+0.55;beep(220,.5);}
         else{if(f.pattern==='spear')e.x+=dir*70;
           if(Math.abs(e.x-p.x)<=f.range+70&&Math.abs(e.y-p.y)<90)hitPlayer(f.dmg);beep(240,.12);}
@@ -524,7 +524,7 @@ function update(dt){if(!G||G.paused||G.over)return;const now=G.time+=dt,p=G.p,e=
   e.x=Math.max(60,Math.min(900,e.x));e.y=Math.max(355,Math.min(498,e.y));
   /* projectiles */
   G.projs=G.projs.filter(pr=>{if(pr.delay>0){pr.delay-=dt;return true;}
-    pr.x+=pr.vx*dt;
+    pr.x+=pr.vx*dt;if(pr.vy!==undefined){pr.y+=pr.vy*dt;pr.vy+=300*dt;}
     if(pr.from==='p'&&Math.abs(pr.x-e.x)<55&&Math.abs(pr.y-(e.y-130))<95){
       if(pr.kind==='echo'){damageEnemy(8,{});G.echoAt=now+0.7;floatTxt(e.x,e.y-230,'…','#7ef0e2');}
       else{damageEnemy(5,{});G.stuck=Math.min(3,G.stuck+1);G.stuckUntil=now+3;}
@@ -598,8 +598,18 @@ function draw(){if(!G)return;const p=G.p,e=G.e,f=G.floor,now=G.time;
     ctx.arc(p.x,p.y-135,58*(0.4+0.6*left),0,7);ctx.stroke();}
   if(G.stuck>0){ctx.fillStyle='#ffe9a8';ctx.font='bold 24px Tahoma';ctx.textAlign='center';
     ctx.fillText('✦'.repeat(G.stuck),e.x,e.y-285);}
-  G.projs.forEach(pr=>{if(pr.delay>0)return;ctx.fillStyle=pr.from==='p'?'#7ef0e2':'#ff8a5c';
-    ctx.beginPath();ctx.ellipse(pr.x,pr.y,pr.kind==='echo'?13:17,4,0,0,7);ctx.fill();});
+  G.projs.forEach(pr=>{if(pr.delay>0)return;
+    if(pr.kind==='echo'){ctx.fillStyle='#7ef0e2';ctx.shadowColor='#7ef0e2';ctx.shadowBlur=16;
+      ctx.beginPath();ctx.ellipse(pr.x,pr.y,14,7,0,0,7);ctx.fill();ctx.shadowBlur=0;return;}
+    const ang=Math.atan2(pr.vy||0,pr.vx);ctx.save();ctx.translate(pr.x,pr.y);ctx.rotate(ang);
+    if(pr.kind==='arrow'){ctx.strokeStyle='#8a5a2b';ctx.lineWidth=4;ctx.lineCap='round';
+      ctx.beginPath();ctx.moveTo(-26,0);ctx.lineTo(20,0);ctx.stroke();
+      ctx.fillStyle='#d9d9d9';ctx.beginPath();ctx.moveTo(20,-6);ctx.lineTo(34,0);ctx.lineTo(20,6);ctx.closePath();ctx.fill();
+      ctx.fillStyle='#c0392b';ctx.beginPath();ctx.moveTo(-26,0);ctx.lineTo(-38,-8);ctx.lineTo(-32,0);ctx.lineTo(-38,8);ctx.closePath();ctx.fill();}
+    else{ctx.fillStyle='#cfd8dc';ctx.beginPath();ctx.moveTo(22,0);ctx.lineTo(2,-5);ctx.lineTo(-8,0);ctx.lineTo(2,5);ctx.closePath();ctx.fill();
+      ctx.strokeStyle='#6d4c1f';ctx.lineWidth=5;ctx.beginPath();ctx.moveTo(-8,0);ctx.lineTo(-20,0);ctx.stroke();
+      ctx.fillStyle='#ffd968';ctx.beginPath();ctx.arc(-20,0,4,0,7);ctx.fill();}
+    ctx.restore();});
   G.parts.forEach(pt=>{ctx.globalAlpha=1-pt.t/0.7;ctx.fillStyle=pt.color;
     ctx.fillRect(pt.x-3,pt.y-3,6,6);ctx.globalAlpha=1;});
   G.floats.forEach(fl=>{ctx.globalAlpha=1-fl.t/1.1;ctx.fillStyle=fl.color;
