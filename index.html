@@ -347,6 +347,11 @@ function ac(){audioCtx=audioCtx||new (window.AudioContext||window.webkitAudioCon
   if(audioCtx.state==='suspended')audioCtx.resume();return audioCtx;}
 function unlockAudio(){try{ac();startMusic();}catch(e){}}
 addEventListener('pointerdown',unlockAudio);addEventListener('touchend',unlockAudio);
+function goFull(){try{const el=document.documentElement;
+  if(!document.fullscreenElement&&el.requestFullscreen){const pr=el.requestFullscreen({navigationUI:'hide'});
+    if(pr&&pr.catch)pr.catch(()=>{});
+    if(screen.orientation&&screen.orientation.lock)screen.orientation.lock('landscape').catch(()=>{});}}catch(e){}}
+addEventListener('pointerdown',goFull);
 document.addEventListener('dblclick',e=>e.preventDefault(),{passive:false});
 document.addEventListener('gesturestart',e=>e.preventDefault(),{passive:false});
 document.addEventListener('touchmove',e=>{if($('fight').classList.contains('on'))e.preventDefault();},{passive:false});
