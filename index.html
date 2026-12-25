@@ -120,7 +120,7 @@ canvas{width:min(100%,calc(100dvh*1.7778));aspect-ratio:16/9;max-height:100%;tou
 /* boss intro */
 #intro{position:absolute;inset:0;z-index:6;display:none;align-items:center;justify-content:center;flex-direction:column;background:radial-gradient(ellipse at center,rgba(4,16,31,.25),rgba(4,16,31,.88));text-align:center;padding:20px}
 #intro.on{display:flex}
-#intro img{height:min(46vh,340px);filter:drop-shadow(0 0 26px rgba(255,217,104,.45));animation:introZoom 2s ease-out}
+#intro img{height:min(46vh,340px);max-width:88vw;object-fit:contain;background:transparent;border-radius:50%;filter:drop-shadow(0 0 26px rgba(255,217,104,.45));animation:introZoom 2s ease-out}
 @keyframes introZoom{from{transform:scale(1.22)}to{transform:scale(1)}}
 #introName{font-size:clamp(28px,6vw,52px);color:#ffe9a8;font-weight:800;text-shadow:0 4px 24px #000;margin-top:10px}
 #introEnv{color:#7ef0e2;font-size:clamp(15px,2.6vw,20px);text-shadow:0 2px 10px #000}
@@ -541,7 +541,28 @@ function impactFx(x,y,dir,chain){if(!G)return;const big=chain===2;
 function burst(x,y,color,n){if(!G)return;for(let i=0;i<(n||14);i++)G.parts.push({x,y,vx:(Math.random()-.5)*360,vy:-Math.random()*260-40,t:0,color});}
 
 function startFloor(n){const f=FLOORS[n-1];track('floor_start_'+n);playDialogue(f.pre,f,()=>initFight(f));}
-$('intro').addEventListener('pointerdown',()=>{if(G)G.introEnd=0;});
+/* Boss intro: dismissed by independent setTimeout + tap + watchdog.
+   Never gate dismissal on update()/rAF/timescale, and never signal
+   dismissal by zeroing the deadline update() checks (that was the hang:
+   tap set introEnd=0, update() then skipped the hide branch forever). */
+let introSeq=0,introTimer=null,introWatch=null;
+function dismissIntro(seq){
+  if(seq!==undefined&&seq!==introSeq)return;
+  introSeq++;clearTimeout(introTimer);clearTimeout(introWatch);introTimer=introWatch=null;
+  $('intro').classList.remove('on');
+  if(G&&G.introActive){G.introActive=false;G.introEnd=0;
+    if(!G.over){G.start=performance.now();tutShow();}}}
+function showIntro(f){
+  const seq=++introSeq;clearTimeout(introTimer);clearTimeout(introWatch);
+  G.introActive=true;G.introEnd=Date.now()+2100;
+  $('introImg').src=IMGS['floor'+f.n].src; /* cut sprite: no square bg */
+  $('introName').textContent=f.name[S.lang];
+  $('introEnv').textContent=f.env[S.lang];
+  $('intro').classList.add('on');sfxDrum();
+  introTimer=setTimeout(()=>dismissIntro(seq),2100);
+  introWatch=setTimeout(()=>{if($('intro').classList.contains('on'))dismissIntro(seq);},3000);}
+$('intro').addEventListener('pointerdown',ev=>{ev.preventDefault();dismissIntro();});
+$('intro').addEventListener('click',ev=>{ev.preventDefault();dismissIntro();});
 let tutStep=-1;
 const TUT_KEYS=['tutMove','tutPunch','tutDodge','tutTech','tutCup'];
 function tutShow(){if(tutStep<0||tutStep>=TUT_KEYS.length){$('tut').classList.remove('on');return;}
@@ -560,9 +581,8 @@ function initFight(f){
   $('pName').textContent=heroName();$('eName').textContent=f.name[S.lang];
   $('pFace').src=ASSET_FACE[S.hero];$('eFace').src=ASSET_FACE['floor'+f.n];
   show('fight');updateHud();$('hint').style.display='';setTimeout(()=>{$('hint').style.display='none';},4500);track('fight_start_'+f.n);
-  /* cinematic boss intro */
-  G.introEnd=Date.now()+2100;$('introImg').src=f.img;$('introName').textContent=f.name[S.lang];
-  $('introEnv').textContent=f.env[S.lang];$('intro').classList.add('on');sfxDrum();
+  /* cinematic boss intro (timers/watchdog inside showIntro) */
+  showIntro(f);
   tutStep=(f.n===1&&!S.tutorialDone)?0:-1;
 }
 function timingUnlocked(){return S.progress>3||G.floor.n>=3;}
@@ -607,7 +627,7 @@ function startAttack(now){const p=G.p;
   tutAdvance(1);p.atkCd=now+0.30;p.swingAt=now;p.hitAt=now+HIT_AT[p.chain];
   p.hitDone=false;p.hitLanded=false;p.lunge=1;p.buffered=false;
   sfxPunchWhoosh(p.chain);}
-function playerAttack(){if(!G||G.over||G.paused)return;if(tutStep===4)tutAdvance(4);const now=G.time,p=G.p,e=G.e;
+function playerAttack(){if(!G||G.over||G.paused||G.introActive)return;if(tutStep===4)tutAdvance(4);const now=G.time,p=G.p,e=G.e;
   if(now<p.frozenUntil)return;
   if(!p.hitDone||now<p.timingUntil){ /* re-tap during swing */
     if(timingUnlocked()&&now>=p.hitAt&&now<=p.timingUntil&&now>=p.timingCdUntil&&p.hitLanded){
@@ -620,7 +640,7 @@ function playerAttack(){if(!G||G.over||G.paused)return;if(tutStep===4)tutAdvance
     p.buffered=true;p.bufferAt=now;return;}
   if(now<p.atkCd){p.buffered=true;p.bufferAt=now;return;}
   startAttack(now);}
-function playerTech(){if(!G||G.over||G.paused)return;const now=G.time,p=G.p,e=G.e;
+function playerTech(){if(!G||G.over||G.paused||G.introActive)return;const now=G.time,p=G.p,e=G.e;
   if(now<p.frozenUntil)return;
   const techs=unlockedTechs();
   if(!techs.includes(S.equip)){floatTxt(p.x,p.y-220,t().none,'#9fc4d8');return;}
@@ -636,7 +656,7 @@ function playerTech(){if(!G||G.over||G.paused)return;const now=G.time,p=G.p,e=G.
     G.shake=Math.max(G.shake,.25);p.swingAt=now;p.swingChain=2;p.swingDur=0.36;
     if(dist<=200&&nearY){damageEnemy(34,{color:'#ffe9a8',big:true,kb:56});
       e.stunUntil=Math.max(e.stunUntil,now+0.6);}}}
-function playerDodge(){if(!G||G.over||G.paused)return;const now=G.time,p=G.p;
+function playerDodge(){if(!G||G.over||G.paused||G.introActive)return;const now=G.time,p=G.p;
   if(now<p.dodgeCd||now<p.frozenUntil)return;
   if(p.hitDone&&now-p.swingAt<(p.swingDur||0.30)){ /* dodge cancels punch recovery */
     p.swingAt=-9;p.atkCd=Math.min(p.atkCd,now);p.buffered=false;}
@@ -650,7 +670,7 @@ $('pauseBtn').onclick=()=>{if(!G)return;G.paused=true;
   openModal(t().pause,'<div class="row"><button class="btn" id="resumeBtn">'+t().resume+'</button>'+
   '<button class="btn ghost" id="quitBtn">'+t().quit+'</button></div>');
   $('resumeBtn').onclick=()=>{G.paused=false;closeModal();};
-  $('quitBtn').onclick=()=>{G=null;musicFloor=0;$('intro').classList.remove('on');$('tut').classList.remove('on');closeModal();renderMap();show('map');};};
+  $('quitBtn').onclick=()=>{dismissIntro();G=null;musicFloor=0;$('tut').classList.remove('on');closeModal();renderMap();show('map');};};
 cv.addEventListener('pointerdown',ev=>{tutAdvance(0);const r=cv.getBoundingClientRect();
   const x=(ev.clientX-r.left)/r.width*960,y=(ev.clientY-r.top)/r.height*540;
   if(x<560)drag={x,y:Math.max(360,Math.min(495,y))};});
@@ -701,8 +721,7 @@ function showResult(won,stars,firstClear){const x=t(),f=G.floor;musicFloor=0;sho
   $('resMap').onclick=()=>{G=null;renderMap();show('map');};}
 
 function update(dt){if(!G||G.paused||G.over)return;
-  if(G.introEnd){if(Date.now()<G.introEnd)return;
-    G.introEnd=0;$('intro').classList.remove('on');G.start=performance.now();tutShow();}
+  if(G.introActive){if(Date.now()>G.introEnd+900)dismissIntro();return;}
   const now=G.time+=dt,p=G.p,e=G.e,f=G.floor;
   p.energy=Math.min(100,p.energy+(9+S.up.energy*2)*dt);
   /* player movement */
